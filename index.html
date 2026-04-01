@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cryptography Tool</title>
+
+<style>
+    body {
+        font-family: Arial;
+        background: #f4f4f4;
+        text-align: center;
+    }
+
+    .container {
+        width: 350px;
+        margin: 20px auto;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+    }
+
+    input, button {
+        width: 90%;
+        padding: 8px;
+        margin: 5px;
+    }
+
+    button {
+        color: white;
+        border: none;
+        cursor: pointer;
+    }
+
+    .blue { background: blue; }
+    .green { background: green; }
+    .red { background: red; }
+
+    .output {
+        background: #eee;
+        padding: 10px;
+        margin-top: 10px;
+        text-align: left;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>🔐 Cryptography Tool</h1>
+
+<!-- Caesar Cipher -->
+<div class="container">
+    <h2>Caesar Cipher</h2>
+
+    <input type="text" id="caesarText" placeholder="Enter Text">
+    <input type="number" id="caesarShift" placeholder="Enter Shift">
+
+    <button class="blue" onclick="caesarEncrypt()">Encrypt</button>
+    <button class="blue" onclick="caesarDecrypt()">Decrypt</button>
+
+    <h3 id="caesarOutput"></h3>
+</div>
+
+<!-- Rail Fence Cipher -->
+<div class="container">
+    <h2>Rail Fence Cipher</h2>
+
+    <input type="text" id="railText" placeholder="Enter Text">
+    <input type="number" id="rails" placeholder="Enter Rails">
+
+    <button class="green" onclick="railEncrypt()">Encrypt</button>
+    <button class="green" onclick="railDecrypt()">Decrypt</button>
+
+    <h3 id="railOutput"></h3>
+</div>
+
+<!-- Diffie-Hellman -->
+<div class="container">
+    <h2>Diffie-Hellman Key Exchange</h2>
+
+    <input type="number" id="q" placeholder="Prime Number (q)">
+    <input type="number" id="xa" placeholder="Private Key XA">
+    <input type="number" id="xb" placeholder="Private Key XB">
+
+    <p><strong>Constraints:</strong></p>
+    <ul style="text-align:left;">
+        <li>q must be a prime number ≥ 5</li>
+        <li>1 &lt; XA, XB &lt; q</li>
+        <li>XA and XB should be different</li>
+        <li>All inputs must be positive integers</li>
+    </ul>
+
+    <button class="red" onclick="generateKeys()">Generate Key</button>
+
+    <div class="output" id="dhOutput"></div>
+</div>
+
+<script>
+
+//////////////////// CAESAR ////////////////////
+
+function caesarEncrypt() {
+    let text = document.getElementById("caesarText").value;
+    let shift = parseInt(document.getElementById("caesarShift").value);
+    let result = "";
+
+    for (let i = 0; i < text.length; i++) {
+        let code = text.charCodeAt(i);
+
+        if (code >= 65 && code <= 90)
+            result += String.fromCharCode((code - 65 + shift) % 26 + 65);
+        else if (code >= 97 && code <= 122)
+            result += String.fromCharCode((code - 97 + shift) % 26 + 97);
+        else
+            result += text[i];
+    }
+
+    document.getElementById("caesarOutput").innerText = "Encrypted: " + result;
+}
+
+function caesarDecrypt() {
+    let text = document.getElementById("caesarText").value;
+    let shift = parseInt(document.getElementById("caesarShift").value);
+    let result = "";
+
+    for (let i = 0; i < text.length; i++) {
+        let code = text.charCodeAt(i);
+
+        if (code >= 65 && code <= 90)
+            result += String.fromCharCode((code - 65 - shift + 26) % 26 + 65);
+        else if (code >= 97 && code <= 122)
+            result += String.fromCharCode((code - 97 - shift + 26) % 26 + 97);
+        else
+            result += text[i];
+    }
+
+    document.getElementById("caesarOutput").innerText = "Decrypted: " + result;
+}
+
+//////////////////// RAIL FENCE ////////////////////
+
+function railEncrypt() {
+    let text = document.getElementById("railText").value;
+    let rails = parseInt(document.getElementById("rails").value);
+
+    let rail = Array.from({ length: rails }, () => []);
+
+    let dirDown = false;
+    let row = 0;
+
+    for (let i = 0; i < text.length; i++) {
+        rail[row].push(text[i]);
+
+        if (row == 0 || row == rails - 1) dirDown = !dirDown;
+        row += dirDown ? 1 : -1;
+    }
+
+    document.getElementById("railOutput").innerText =
+        "Encrypted: " + rail.flat().join("");
+}
+
+function railDecrypt() {
+    let cipher = document.getElementById("railText").value;
+    let rails = parseInt(document.getElementById("rails").value);
+
+    let rail = Array.from({ length: rails }, () => Array(cipher.length).fill('\n'));
+
+    let dirDown, row = 0, col = 0;
+
+    for (let i = 0; i < cipher.length; i++) {
+        if (row == 0) dirDown = true;
+        if (row == rails - 1) dirDown = false;
+
+        rail[row][col++] = '*';
+        row += dirDown ? 1 : -1;
+    }
+
+    let index = 0;
+    for (let i = 0; i < rails; i++) {
+        for (let j = 0; j < cipher.length; j++) {
+            if (rail[i][j] == '*' && index < cipher.length) {
+                rail[i][j] = cipher[index++];
+            }
+        }
+    }
+
+    let result = "";
+    row = 0; col = 0;
+
+    for (let i = 0; i < cipher.length; i++) {
+        if (row == 0) dirDown = true;
+        if (row == rails - 1) dirDown = false;
+
+        result += rail[row][col++];
+        row += dirDown ? 1 : -1;
+    }
+
+    document.getElementById("railOutput").innerText = "Decrypted: " + result;
+}
+
+//////////////////// DIFFIE-HELLMAN ////////////////////
+
+function isPrime(n) {
+    if (n <= 1) return false;
+    for (let i = 2; i <= Math.sqrt(n); i++) {
+        if (n % i === 0) return false;
+    }
+    return true;
+}
+
+function powerMod(base, exp, mod) {
+    let result = 1;
+    base = base % mod;
+
+    while (exp > 0) {
+        if (exp % 2 === 1)
+            result = (result * base) % mod;
+
+        exp = Math.floor(exp / 2);
+        base = (base * base) % mod;
+    }
+    return result;
+}
+
+function findPrimitiveRoot(p) {
+    let requiredSet = new Set();
+    for (let i = 1; i < p; i++) requiredSet.add(i);
+
+    for (let g = 2; g < p; g++) {
+        let actualSet = new Set();
+        for (let k = 1; k < p; k++) {
+            actualSet.add(powerMod(g, k, p));
+        }
+        if ([...requiredSet].every(v => actualSet.has(v))) {
+            return g;
+        }
+    }
+    return null;
+}
+
+function generateKeys() {
+    let q = parseInt(document.getElementById("q").value);
+    let xa = parseInt(document.getElementById("xa").value);
+    let xb = parseInt(document.getElementById("xb").value);
+    let output = document.getElementById("dhOutput");
+
+    if (isNaN(q) || isNaN(xa) || isNaN(xb)) {
+        output.innerHTML = "❌ All fields are required.";
+        return;
+    }
+
+    if (q <= 0 || xa <= 0 || xb <= 0) {
+        output.innerHTML = "❌ Values must be positive.";
+        return;
+    }
+
+    if (!isPrime(q)) {
+        output.innerHTML = "❌ q must be prime.";
+        return;
+    }
+
+    if (q < 5) {
+        output.innerHTML = "❌ q must be ≥ 5.";
+        return;
+    }
+
+    if (xa <= 1 || xa >= q || xb <= 1 || xb >= q) {
+        output.innerHTML = "❌ 1 < XA, XB < q required.";
+        return;
+    }
+
+    if (xa === xb) {
+        output.innerHTML = "⚠ XA and XB should be different.";
+        return;
+    }
+
+    let a = findPrimitiveRoot(q);
+    if (!a) {
+        output.innerHTML = "❌ No primitive root found.";
+        return;
+    }
+
+    let YA = powerMod(a, xa, q);
+    let YB = powerMod(a, xb, q);
+
+    let KA = powerMod(YB, xa, q);
+    let KB = powerMod(YA, xb, q);
+
+    output.innerHTML = `
+        <b>Primitive Root:</b> ${a}<br><br>
+        <b>Public Keys:</b><br>
+        YA = ${YA}<br>
+        YB = ${YB}<br><br>
+
+        <b>Shared Key:</b><br>
+        KA = ${KA}<br>
+        KB = ${KB}<br><br>
+
+        <b style="color:green;">
+        ${KA === KB ? "✔ Keys Match!" : "✖ Keys Do Not Match"}
+        </b>
+    `;
+}
+
+</script>
+
+</body>
+</html>
